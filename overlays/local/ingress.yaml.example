@@ -1,0 +1,55 @@
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: taranac-edge-transport
+  namespace: taranac
+spec:
+  serverName: taranac.example.com
+  insecureSkipVerify: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: taranac
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: taranac-http
+  namespace: taranac
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`taranac.example.com`)
+      kind: Rule
+      middlewares:
+        - name: redirect-https
+      services:
+        - name: edge
+          port: 443
+          scheme: https
+          serversTransport: taranac-edge-transport
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: taranac-https
+  namespace: taranac
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`taranac.example.com`)
+      kind: Rule
+      services:
+        - name: edge
+          port: 443
+          scheme: https
+          serversTransport: taranac-edge-transport
+  tls: {}
