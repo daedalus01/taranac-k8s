@@ -69,15 +69,39 @@ spec:
                 configMapKeyRef:
                   name: taranac-env
                   key: TARANAC_EXTRA_ADDRESSES
+            - name: TARANAC_MFA_DOMAIN
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TARANAC_MFA_DOMAIN
+                  optional: true
+            - name: TARANAC_MFA_APP_DOMAIN
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TARANAC_MFA_APP_DOMAIN
+                  optional: true
+            - name: TARANAC_MFA_APP_RELAYS
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TARANAC_MFA_APP_RELAYS
+                  optional: true
           ports:
             - name: http
               containerPort: 80
             - name: https
               containerPort: 443
+            - name: mfa-relay
+              containerPort: 8447
           volumeMounts:
             - name: taranac-state
               mountPath: /etc/taranac/tls-selfsigned
               subPath: tls-selfsigned
+            - name: taranac-state
+              mountPath: /etc/taranac/edge-certificates
+              subPath: edge_certificates
+              readOnly: true
             - name: taranac-state
               mountPath: /opt/taranac/certs
               subPath: certs
@@ -131,6 +155,24 @@ spec:
                   name: taranac-env
                   key: PUBLIC_BASE_URL
                   optional: true
+            - name: TARANAC_NODE_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TARANAC_NODE_NAME
+                  optional: true
+            - name: TARANAC_MFA_APP_DOMAIN
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TARANAC_MFA_APP_DOMAIN
+                  optional: true
+            - name: TARANAC_MFA_APP_RELAYS
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TARANAC_MFA_APP_RELAYS
+                  optional: true
           volumeMounts:
             - name: host-etc
               mountPath: /host/etc
@@ -162,6 +204,16 @@ spec:
               mountPath: /app/logs/radius
             - name: nac-logs
               mountPath: /app/logs/nac
+            - name: taranac-state
+              mountPath: /mnt/edge_certificates
+              subPath: edge_certificates
+            - name: taranac-state
+              mountPath: /mnt/node_announce
+              subPath: node_announce
+              readOnly: true
+            - name: taranac-state
+              mountPath: /mnt/captive_portal_config
+              subPath: captive_portal_config
 
         - name: winbind
           image: ghcr.io/taranaclabs/taranac/winbind:latest
