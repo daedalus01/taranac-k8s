@@ -1,12 +1,11 @@
-# Active configuration and credentials
-**/config.env
-**/secrets.env
-**/*.secret.yaml
-.env
+# Local active configuration and secrets
+overlays/local/config.env
+overlays/local/secrets.env
 
-# Active local patches
+# Local environment-specific patches & ingress
 overlays/local/metallb-patch.yaml
 overlays/local/storage-patch.yaml
+overlays/local/ingress.yaml
 
 # Editor and OS noise
 .DS_Store

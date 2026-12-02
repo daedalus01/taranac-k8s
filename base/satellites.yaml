@@ -203,3 +203,127 @@ spec:
     - name: https-api
       port: 8000
       targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taranac-captive-portal
+  namespace: taranac
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: taranac-captive-portal
+  template:
+    metadata:
+      labels:
+        app: taranac-captive-portal
+    spec:
+      containers:
+        - name: captive-portal
+          image: ghcr.io/taranaclabs/taranac/captive-portal:latest
+          env:
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TZ
+            - name: INTERNAL_TLS_VERIFY
+              value: "false"
+          ports:
+            - containerPort: 80
+            - containerPort: 443
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - "sed -i 's/127.0.0.11/10.43.0.10/g; s/api:8000/api.taranac.svc.cluster.local:8000/g' /etc/nginx/templates/*.template 2>/dev/null || true"
+          volumeMounts:
+            - name: taranac-state
+              mountPath: /etc/nginx/portal.d
+              subPath: captive_portal_config
+            - name: taranac-state
+              mountPath: /app/data
+              subPath: portal_instance_data
+            - name: taranac-state
+              mountPath: /opt/taranac/certs
+              subPath: certs
+              readOnly: true
+      volumes:
+        - name: taranac-state
+          persistentVolumeClaim:
+            claimName: taranac-state-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: captive-portal
+  namespace: taranac
+spec:
+  selector:
+    app: taranac-captive-portal
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+    - name: https
+      port: 443
+      targetPort: 443
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taranac-announce
+  namespace: taranac
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: taranac-announce
+  template:
+    metadata:
+      labels:
+        app: taranac-announce
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: announce
+          image: ghcr.io/taranaclabs/taranac/collector:latest
+          args: ["announce-only"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - NET_ADMIN
+          env:
+            - name: LLDP_ANNOUNCE
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: LLDP_ANNOUNCE
+                  optional: true
+            - name: CDP_ANNOUNCE
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: CDP_ANNOUNCE
+                  optional: true
+            - name: TARANAC_NODE_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: taranac-env
+                  key: TARANAC_NODE_NAME
+                  optional: true
+            - name: COLLECTOR_LIVENESS_PATH
+              value: /var/lib/taranac-collector/node-announce.json
+          volumeMounts:
+            - name: taranac-state
+              mountPath: /var/lib/taranac-collector
+              subPath: node_announce
+      volumes:
+        - name: taranac-state
+          persistentVolumeClaim:
+            claimName: taranac-state-pvc

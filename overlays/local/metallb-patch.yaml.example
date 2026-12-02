@@ -8,6 +8,14 @@ metadata:
 spec:
   loadBalancerIP: 192.168.1.50
   externalTrafficPolicy: Local
+  # Uncomment below if routing HTTP/HTTPS (80/443) through an Ingress controller instead:
+  # ports:
+  #   - port: 80
+  #     protocol: TCP
+  #     $patch: delete
+  #   - port: 443
+  #     protocol: TCP
+  #     $patch: delete
 ---
 apiVersion: v1
 kind: Service
